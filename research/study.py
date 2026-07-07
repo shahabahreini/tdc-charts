@@ -21,8 +21,6 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from scipy.stats import spearmanr
-
 from common import (
     DATA_DIR,
     RESEARCH_DIR,
@@ -33,6 +31,7 @@ from common import (
     load_panel,
     per_ticker_sign_consistency,
 )
+from scipy.stats import spearmanr
 
 MIN_SUBSET = 20
 
@@ -41,7 +40,7 @@ def prepare(interval: str, raw_returns: bool) -> pd.DataFrame:
     data_dir = DATA_DIR if interval == "30m" else DATA_DIR / interval
     panel = add_targets(load_panel(data_dir))
     assert_causal_columns(panel)
-    panel = panel.groupby("ticker", group_keys=False).apply(_add_ret_1)
+    panel["ret_1"] = panel.groupby("ticker")["close"].pct_change()
     if raw_returns:
         panel["xret"] = panel["fwd_ret"]
         panel["xup"] = panel["fwd_up"]
@@ -51,12 +50,6 @@ def prepare(interval: str, raw_returns: bool) -> pd.DataFrame:
     panel = panel[panel["ticker"] != "SPY"]
     panel = panel[~panel["profile_degenerate"].astype(bool)]
     return panel[panel["xret"].notna()].reset_index(drop=True)
-
-
-def _add_ret_1(group: pd.DataFrame) -> pd.DataFrame:
-    group = group.copy()
-    group["ret_1"] = group["close"].pct_change()
-    return group
 
 
 # --- Hypothesis statistics (each returns NaN when a subgroup is too small) ---

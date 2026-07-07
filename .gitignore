@@ -128,6 +128,7 @@ dmypy.json
 output/
 *.png
 !screenshots/*.png
+!research/figures/*.png
 *.html
 *.csv
 

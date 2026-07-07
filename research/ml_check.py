@@ -17,13 +17,12 @@ import argparse
 
 import numpy as np
 import pandas as pd
+from common import RESEARCH_DIR
 from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
-
-from common import RESEARCH_DIR
 from study import prepare
 
 BASELINE_FEATURES = ["ret_1", "gap_pct", "body_to_range", "close_location", "range_atr"]

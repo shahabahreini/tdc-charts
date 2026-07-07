@@ -113,7 +113,7 @@ def cluster_bootstrap(
         "ci_high": float(high),
         "p_value": p_value,
         "n_obs": int(len(panel)),
-        "n_dates": int(len(dates)),
+        "n_dates": n_dates,
         "n_valid_draws": int(len(valid)),
     }
 

@@ -87,7 +87,9 @@ def collect_ticker(ticker: str, interval: str, period: str, out_dir: Path, force
     parent.to_csv(out_dir / f"{ticker}_parent.csv", index=False)
     intrabar.to_csv(out_dir / f"{ticker}_intrabar.csv", index=False)
     features.to_csv(features_path, index=False)
-    logger.info("%s: %s bars, %s intrabar rows -> %s", ticker, len(parent), len(intrabar), features_path)
+    logger.info(
+        "%s: %s bars, %s intrabar rows -> %s", ticker, len(parent), len(intrabar), features_path,
+    )
     return "fetched"
 
 
@@ -105,7 +107,9 @@ def main() -> None:
     results: dict[str, str] = {}
     for ticker in args.tickers:
         try:
-            results[ticker] = collect_ticker(ticker, args.interval, args.period, out_dir, args.force)
+            results[ticker] = collect_ticker(
+                ticker, args.interval, args.period, out_dir, args.force,
+            )
         except TDCBaseError as error:
             logger.error("%s: skipped (%s)", ticker, error)
             results[ticker] = f"failed: {error}"

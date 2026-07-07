@@ -168,6 +168,7 @@ Explore the guides in the `docs/` directory:
 * 🛠️ [Developer Guide](docs/developer_guide.md) - Package structure, codebase details, and architecture design.
 * 📈 [Accuracy and Confidence](docs/accuracy_and_confidence.md) - In-depth breakdown of confidence grading rules.
 * 🗺️ [Technical Project Plan](docs/TDC_project_plan.md) - Underlying formulas, data structures, and roadmap details.
+* 🔬 [Research: Audit & Predictive-Value Study](research/README.md) - Logic/data audit ([AUDIT.md](research/AUDIT.md)) and a pre-registered 24-ticker study of the §9 predictive hypotheses ([FINDINGS.md](research/FINDINGS.md)).
 
 ---
 

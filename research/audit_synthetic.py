@@ -110,7 +110,9 @@ def paired_spearman(real: pd.DataFrame, synth: pd.DataFrame) -> pd.DataFrame:
             suffixes=("_real", "_synth"),
         ).dropna()
         rho, p_value = spearmanr(merged[f"{metric}_real"], merged[f"{metric}_synth"])
-        rows.append({"metric": metric, "n_bars": len(merged), "spearman_rho": rho, "p_value": p_value})
+        rows.append(
+            {"metric": metric, "n_bars": len(merged), "spearman_rho": rho, "p_value": p_value},
+        )
     return pd.DataFrame(rows)
 
 
