@@ -1,3 +1,4 @@
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -5,6 +6,23 @@ from tdc.config import TDCConfig
 from tdc.exceptions import DataFetchError
 from tdc.features import build_feature_frame
 from tdc.intrabar import fetch_yahoo_intrabar_bars, validate_yahoo_intraday_request
+
+
+def _make_random_walk_bars(n_bars: int, seed: int = 11) -> pd.DataFrame:
+    rng = np.random.default_rng(seed)
+    closes = 100.0 + np.cumsum(rng.normal(0.0, 1.0, n_bars))
+    opens = np.concatenate([[100.0], closes[:-1]])
+    spreads = rng.uniform(0.5, 2.0, n_bars)
+    return pd.DataFrame(
+        {
+            "timestamp": pd.date_range("2026-01-01", periods=n_bars, freq="D"),
+            "open": opens,
+            "high": np.maximum(opens, closes) + spreads,
+            "low": np.minimum(opens, closes) - spreads,
+            "close": closes,
+            "volume": rng.uniform(1_000.0, 5_000.0, n_bars),
+        },
+    )
 
 
 def test_synthetic_feature_frame_exports_confidence_and_stable_indecision() -> None:
@@ -37,6 +55,39 @@ def test_synthetic_feature_frame_exports_confidence_and_stable_indecision() -> N
     assert "poc_delta" in features.columns
     assert features["profile_confidence"].between(0.0, 1.0).all()
     assert features["profile_warning"].str.contains("synthetic_estimate").all()
+
+
+def test_indecision_flag_is_causal() -> None:
+    bars = _make_random_walk_bars(30)
+    config = TDCConfig(
+        data={"ticker": "TEST"},
+        algorithm={"mode": "synthetic", "nbins": 8, "synthetic_tick_count": 40, "random_seed": 3},
+    )
+    prefix_length = 25
+
+    full = build_feature_frame(bars, config)
+    prefix = build_feature_frame(bars.iloc[:prefix_length].copy(), config)
+
+    # A bar's flag must not change when future bars are appended.
+    assert (
+        full["indecision_flag"].iloc[:prefix_length].tolist()
+        == prefix["indecision_flag"].tolist()
+    )
+
+
+def test_indecision_threshold_nan_before_min_samples() -> None:
+    bars = _make_random_walk_bars(30)
+    config = TDCConfig(
+        data={"ticker": "TEST"},
+        algorithm={"mode": "synthetic", "nbins": 8, "synthetic_tick_count": 40, "random_seed": 3},
+        features={"indecision_min_samples": 20},
+    )
+
+    features = build_feature_frame(bars, config)
+
+    assert features["indecision_threshold"].iloc[:19].isna().all()
+    assert features["indecision_threshold"].iloc[19:].notna().all()
+    assert not features["indecision_flag"].iloc[:19].any()
 
 
 def test_real_intrabar_mode_uses_bar_id_and_real_volume_weights(tmp_path) -> None:

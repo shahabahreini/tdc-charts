@@ -2,7 +2,6 @@ from dataclasses import dataclass
 from typing import Any, Literal
 
 import numpy as np
-from scipy.stats import kurtosis, skew
 
 PocTiePolicy = Literal["first", "midpoint", "centroid", "ambiguous"]
 
@@ -258,6 +257,33 @@ def _safe_distribution_moment(value: float) -> float:
     return float(value) if np.isfinite(value) else 0.0
 
 
+def _weighted_profile_moments(
+    density: np.ndarray,
+    bins: np.ndarray,
+) -> tuple[float, float]:
+    """
+    Skew and excess kurtosis of the density profile itself (bin midpoints
+    weighted by density), so shape moments stay consistent with volume
+    weighting applied when the profile was built.
+    """
+    total_mass = float(np.sum(density))
+    if total_mass <= 0:
+        return 0.0, 0.0
+
+    centers = (bins[:-1] + bins[1:]) / 2.0
+    weights = density / total_mass
+    mean = float(np.sum(weights * centers))
+    variance = float(np.sum(weights * (centers - mean) ** 2))
+    std = np.sqrt(variance)
+    if std <= _price_tolerance(float(bins[0]), float(bins[-1])):
+        return 0.0, 0.0
+
+    standardized = (centers - mean) / std
+    profile_skew = _safe_distribution_moment(np.sum(weights * standardized**3))
+    profile_kurtosis = _safe_distribution_moment(np.sum(weights * standardized**4) - 3.0)
+    return profile_skew, profile_kurtosis
+
+
 def compute_profile_stats(
     ticks: np.ndarray,
     density: np.ndarray,
@@ -272,7 +298,7 @@ def compute_profile_stats(
     if not 0.0 < value_area_ratio <= 1.0:
         raise ValueError("value_area_ratio must be in the range (0, 1]")
 
-    tick_array = _as_1d_float_array("ticks", ticks)
+    _as_1d_float_array("ticks", ticks)
     density_array, bins_array = _validate_profile_inputs(density, bins)
     poc = _compute_poc(density_array, bins_array, poc_tie_policy)
     val = _contiguous_value_area(
@@ -282,15 +308,7 @@ def compute_profile_stats(
         anchor_price=poc.price,
     )
 
-    if len(np.unique(tick_array)) <= 1 or len(tick_array) < 3:
-        profile_skew = 0.0
-    else:
-        profile_skew = _safe_distribution_moment(skew(tick_array, bias=False))
-
-    if len(np.unique(tick_array)) <= 1 or len(tick_array) < 4:
-        profile_kurtosis = 0.0
-    else:
-        profile_kurtosis = _safe_distribution_moment(kurtosis(tick_array, bias=False))
+    profile_skew, profile_kurtosis = _weighted_profile_moments(density_array, bins_array)
 
     total_mass = float(np.sum(density_array))
     mean_density = float(np.mean(density_array))

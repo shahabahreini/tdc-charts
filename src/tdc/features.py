@@ -244,17 +244,19 @@ def _add_indecision_features(feature_df: pd.DataFrame, config: TDCConfig) -> pd.
 
     if not config.features.enable_indecision_flags:
         return feature_df
-    if len(feature_df) < config.features.indecision_min_samples:
-        return feature_df
     if feature_df["indecision_score"].nunique(dropna=True) <= 1:
         return feature_df
 
-    threshold = float(
-        feature_df["indecision_score"].quantile(
-            1.0 - config.features.indecision_quantile,
-        ),
+    # Causal threshold: the quantile at bar i uses only scores from bars 0..i,
+    # so flags never depend on future bars (safe for backtesting/forecasting).
+    threshold = feature_df["indecision_score"].expanding(
+        min_periods=config.features.indecision_min_samples,
+    ).quantile(1.0 - config.features.indecision_quantile)
+    flags = (
+        threshold.notna()
+        & (feature_df["indecision_score"] >= threshold)
+        & ~feature_df["profile_degenerate"]
     )
-    flags = (feature_df["indecision_score"] >= threshold) & ~feature_df["profile_degenerate"]
     feature_df["indecision_threshold"] = threshold
     feature_df["indecision_flag"] = flags
     feature_df.loc[flags, "indecision_reason"] = "high_entropy_low_concentration_neutral_body"

@@ -58,6 +58,45 @@ def test_density_profile_rejects_out_of_range_ticks() -> None:
         compute_density_profile(np.array([-0.1, 0.5]), 0.0, 1.0, 2)
 
 
+def test_profile_stats_are_scale_invariant() -> None:
+    ticks = np.array([0.2, 1.2, 2.2, 3.2, 4.2])
+    density = np.array([0.1, 1.0, 0.6, 0.1, 0.1])
+    bins = np.arange(6, dtype=float)
+
+    stats = compute_profile_stats(ticks, density, bins)
+    scaled_stats = compute_profile_stats(ticks, density * 10.0, bins)
+
+    for key in (
+        "poc_price",
+        "poc_mass_share",
+        "concentration_ratio",
+        "profile_entropy",
+        "profile_hhi",
+        "skew",
+        "kurtosis",
+        "value_area_low",
+        "value_area_high",
+    ):
+        assert stats[key] == pytest.approx(scaled_stats[key])
+
+
+def test_skew_uses_volume_weighted_density() -> None:
+    ticks = np.array([0.1, 0.5, 0.9])
+    heavy_top = np.array([1.0, 1.0, 10.0])
+    uniform = np.array([1.0, 1.0, 1.0])
+
+    density_top, bins = compute_density_profile(ticks, 0.0, 1.0, 5, heavy_top)
+    density_uniform, _ = compute_density_profile(ticks, 0.0, 1.0, 5, uniform)
+
+    top_stats = compute_profile_stats(ticks, density_top, bins)
+    uniform_stats = compute_profile_stats(ticks, density_uniform, bins)
+
+    # Mass concentrated at high prices leaves a low-price tail -> negative skew,
+    # even though the raw tick prices are perfectly symmetric.
+    assert top_stats["skew"] < -0.5
+    assert uniform_stats["skew"] == pytest.approx(0.0, abs=1e-9)
+
+
 def test_uniform_profile_marks_poc_and_value_area_ambiguous() -> None:
     ticks = np.array([0.5, 1.5, 2.5, 3.5])
     density, bins = compute_density_profile(ticks, 0.0, 4.0, 4)
