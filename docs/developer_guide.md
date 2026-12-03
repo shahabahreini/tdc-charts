@@ -1,3 +1,7 @@
+---
+description: TimeDensityCandle (TDC) developer guide covering src/ architecture, module layout, the causal feature pipeline, validation and rendering rules, quality checks and the release workflow.
+---
+
 # TDC Developer Guide
 
 ## Table of Contents

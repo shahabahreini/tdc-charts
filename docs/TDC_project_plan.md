@@ -1,3 +1,7 @@
+---
+description: TimeDensityCandle (TDC) technical project plan covering the data model, density and POC formulas, value-area and shape metrics, synthetic OHLC bridge design and the original research hypotheses.
+---
+
 # TimeDensityCandle (TDC) — Technical Project Plan
 
 ## 1. Purpose

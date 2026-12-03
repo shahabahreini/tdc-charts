@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+message: "If you use TimeDensityCandle (TDC) in your research, please cite it as below."
+type: software
+title: "TimeDensityCandle (TDC): time-at-price heatmap candlesticks and intrabar profile features"
+abstract: >-
+  TimeDensityCandle (TDC) is an open-source Python library and CLI that
+  replaces the flat body of an OHLC candlestick with a time-at-price density
+  heatmap built from intrabar data, and computes per-bar point of control,
+  value area and profile-shape features (skew, kurtosis, entropy, HHI). It
+  provides interactive Plotly charts, a live browser dashboard with session
+  TWAP/VWAP, and causal feature exports for quantitative research, together
+  with a pre-registered study of the predictive value of these features.
+authors:
+  - family-names: Bahreini
+    given-names: Shahab
+repository-code: "https://github.com/shahabahreini/tdc-charts"
+url: "https://shahabahreini.github.io/tdc-charts/"
+license: Apache-2.0
+version: 0.1.0
+keywords:
+  - candlestick chart
+  - volume profile
+  - market profile
+  - time at price
+  - point of control
+  - value area
+  - market microstructure
+  - feature engineering
+  - technical analysis
+  - quantitative finance

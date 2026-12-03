@@ -1,3 +1,7 @@
+---
+description: How TimeDensityCandle grades every bar's profile confidence by data source (tick files, Yahoo or Alpha Vantage sub-bars, synthetic bridge) and handles POC ties, value-area ambiguity, indecision and session gaps.
+---
+
 # Accuracy and Confidence
 
 ## Table of Contents

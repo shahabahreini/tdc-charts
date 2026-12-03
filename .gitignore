@@ -129,7 +129,12 @@ output/
 *.png
 !screenshots/*.png
 !research/figures/*.png
+!docs/assets/*.png
+!docs/assets/*.svg
 *.html
+# ...but ship the live dashboard template and docs-site overrides
+!src/tdc/live/dashboard.html
+!docs/overrides/*.html
 *.csv
 
 # OS generated files

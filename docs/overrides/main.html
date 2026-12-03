@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block htmltitle %}
+  {%- if page.is_homepage and page.meta and page.meta.title -%}
+  <title>{{ page.meta.title }}</title>
+  {%- else -%}
+  {{ super() }}
+  {%- endif -%}
+{% endblock %}
+
+{% block extrahead %}
+  {%- set page_title = page.meta.title if page.meta and page.meta.title else (page.title ~ " · " ~ config.site_name if page.title and not page.is_homepage else config.site_name) -%}
+  {%- set page_desc = page.meta.description if page.meta and page.meta.description else config.site_description -%}
+  {%- set og_image = config.site_url ~ config.extra.og_image -%}
+  <meta name="keywords" content="TimeDensityCandle, TDC, time at price, candlestick heatmap, intrabar volume profile, market profile, point of control, POC, value area, TWAP, VWAP, market microstructure, Python, Plotly, feature engineering">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta property="og:type" content="{{ 'website' if page.is_homepage else 'article' }}">
+  <meta property="og:site_name" content="{{ config.site_name }}">
+  <meta property="og:title" content="{{ page_title }}">
+  <meta property="og:description" content="{{ page_desc }}">
+  <meta property="og:url" content="{{ page.canonical_url }}">
+  <meta property="og:image" content="{{ og_image }}">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="TimeDensityCandle: candlestick charts with a time-at-price heatmap inside every bar">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ page_title }}">
+  <meta name="twitter:description" content="{{ page_desc }}">
+  <meta name="twitter:image" content="{{ og_image }}">
+  <link rel="alternate" type="text/plain" title="llms.txt" href="{{ config.site_url }}llms.txt">
+
+  {%- if page.is_homepage %}
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": ["SoftwareApplication", "SoftwareSourceCode"],
+        "@id": "{{ config.site_url }}#software",
+        "name": "TimeDensityCandle (TDC)",
+        "alternateName": ["TDC", "tdc-charts", "Time Density Candle"],
+        "description": {{ config.site_description | tojson }},
+        "url": "{{ config.site_url }}",
+        "codeRepository": "{{ config.repo_url }}",
+        "programmingLanguage": "Python",
+        "runtimePlatform": "Python 3.10+",
+        "applicationCategory": "FinanceApplication",
+        "applicationSubCategory": "Charting and technical analysis",
+        "operatingSystem": "Windows, macOS, Linux",
+        "license": "https://www.apache.org/licenses/LICENSE-2.0",
+        "isAccessibleForFree": true,
+        "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+        "image": "{{ og_image }}",
+        "screenshot": "{{ config.site_url }}assets/live-dashboard.png",
+        "softwareVersion": "0.1.0",
+        "author": {"@type": "Person", "name": "{{ config.site_author }}", "url": "https://github.com/shahabahreini"},
+        "keywords": "time at price, candlestick heatmap, intrabar volume profile, market profile, point of control, value area, TWAP, VWAP, market microstructure, feature engineering",
+        "featureList": [
+          "Time-at-price density heatmap inside every candlestick",
+          "Point of control (POC) and value area per bar",
+          "POC drift line with session-gap handling",
+          "Live browser dashboard with session TWAP/VWAP for any Yahoo Finance ticker",
+          "Causal CSV/Parquet feature export for machine learning",
+          "Per-row confidence grading by data source"
+        ]
+      },
+      {
+        "@type": "WebSite",
+        "@id": "{{ config.site_url }}#website",
+        "name": "{{ config.site_name }}",
+        "url": "{{ config.site_url }}",
+        "about": {"@id": "{{ config.site_url }}#software"}
+      }
+    ]
+  }
+  </script>
+  {%- endif %}
+
+  {%- if page.meta and page.meta.jsonld_faq %}
+  <script type="application/ld+json">{{ page.meta.jsonld_faq }}</script>
+  {%- endif %}
+
+  {%- if page and not page.is_homepage and page.title %}
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {"@type": "ListItem", "position": 1, "name": "{{ config.site_name }}", "item": "{{ config.site_url }}"},
+      {"@type": "ListItem", "position": 2, "name": {{ page.title | tojson }}, "item": "{{ page.canonical_url }}"}
+    ]
+  }
+  </script>
+  {%- endif %}
+{% endblock %}

@@ -1,3 +1,7 @@
+---
+description: Development policy for the TimeDensityCandle project: repository layout, uv package management, YAML configuration, logging, error handling, documentation standards and CI.
+---
+
 # Python Project Development Policy
 
 ## Table of Contents

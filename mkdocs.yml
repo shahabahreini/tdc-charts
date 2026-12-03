@@ -1,0 +1,122 @@
+site_name: TimeDensityCandle (TDC)
+site_url: https://shahabahreini.github.io/tdc-charts/
+site_description: >-
+  TimeDensityCandle (TDC) is an open-source Python library that draws candlestick
+  charts with a time-at-price heatmap inside every bar: an intrabar volume profile
+  with point of control (POC), value area, a live TWAP/VWAP dashboard and ML-ready features.
+site_author: Shahab Bahreini
+repo_url: https://github.com/shahabahreini/tdc-charts
+repo_name: shahabahreini/tdc-charts
+edit_uri: edit/main/docs/
+copyright: Copyright &copy; 2026 Shahab Bahreini · Apache-2.0 · Not financial advice
+
+theme:
+  name: material
+  custom_dir: docs/overrides
+  logo: assets/logo.svg
+  favicon: assets/logo.svg
+  language: en
+  palette:
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+  font:
+    text: Inter
+    code: JetBrains Mono
+  icon:
+    repo: fontawesome/brands/github
+  features:
+    - navigation.instant
+    - navigation.tracking
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - navigation.indexes
+    - toc.follow
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.action.edit
+
+extra_css:
+  - stylesheets/extra.css
+
+extra_javascript:
+  - javascripts/mathjax.js
+  - https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js
+
+hooks:
+  - docs/hooks/seo.py
+
+plugins:
+  - search
+
+markdown_extensions:
+  - abbr
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.arithmatex:
+      generic: true
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.keys
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/shahabahreini/tdc-charts
+      name: TDC on GitHub
+  og_image: assets/social-preview.png
+
+exclude_docs: |
+  hooks/
+  overrides/
+
+not_in_nav: |
+  development_policy.md
+
+nav:
+  - Home: index.md
+  - Get started:
+      - Quick start: quickstart.md
+      - Live dashboard: live_dashboard.md
+      - User guide: user_guide.md
+  - Concepts:
+      - What is a TimeDensityCandle?: concepts.md
+      - TDC vs. volume & market profile: comparison.md
+      - Accuracy & confidence: accuracy_and_confidence.md
+      - Glossary: glossary.md
+  - Research: research.md
+  - FAQ: faq.md
+  - Developers:
+      - Developer guide: developer_guide.md
+      - Technical project plan: TDC_project_plan.md

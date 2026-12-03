@@ -1,0 +1,31 @@
+name: Bug report
+description: Something in tdc or tdc-live is broken or wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: Exact command, ticker and config (for example `tdc-live AAPL --tf 5min`).
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error output
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Environment
+      placeholder: "tdc-charts 0.1.0, Python 3.12, macOS 15"
+    validations:
+      required: true

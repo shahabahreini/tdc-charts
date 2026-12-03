@@ -1,3 +1,7 @@
+---
+description: TimeDensityCandle (TDC) user guide covering installation, the tdc command, real and synthetic modes, the full tdc.yaml configuration reference, chart features and CSV/Parquet exports.
+---
+
 # TDC User Guide
 
 ## Table of Contents

@@ -1,0 +1,40 @@
+# TimeDensityCandle (TDC)
+
+> TimeDensityCandle (TDC, package `tdc-charts`) is an open-source Python library and CLI (Apache-2.0) that draws candlestick charts whose bodies are time-at-price density heatmaps built from intrabar data. In effect it is a market profile / volume profile inside every candle. For each bar it computes the point of control (POC), value area (VA), and profile shape (skew, kurtosis, entropy, HHI, concentration). It renders interactive Plotly charts, runs a live browser dashboard (`tdc-live SYMBOL`) for any Yahoo Finance ticker, and exports causal per-bar features to CSV or Parquet for machine learning.
+
+Key facts:
+
+- Install: `uv tool install git+https://github.com/shahabahreini/tdc-charts` or `pip install git+https://github.com/shahabahreini/tdc-charts`. Requires Python 3.10+.
+- Commands: `tdc` (batch chart and feature export, configured by `tdc.yaml`) and `tdc-live SYMBOL` (live dashboard at http://127.0.0.1:8789/ with session TWAP/VWAP, an instant TWAP slope in bps/min coloured rising/flat/falling with a configurable deadband, light/dark themes and a built-in metric reference).
+- Data sources: Yahoo Finance (default, no key), Alpha Vantage (`ALPHA_VANTAGE_API_KEY`), or local tick/sub-bar CSV/Parquet. A synthetic Brownian-bridge mode exists only as a labeled low-confidence visualization fallback.
+- Markets: anything Yahoo Finance serves, including US and international stocks, ETFs, indices (^GSPC), crypto (BTC-USD), forex (EURUSD=X) and futures (ES=F).
+- Every exported row carries `profile_source`, `confidence_level` (high/medium/low) and `profile_warning`.
+- Evidence: a pre-registered study (23 tickers × 60 sessions, cluster bootstrap, Benjamini–Hochberg) found that none of 8 classic market-profile hypotheses (POC support/resistance, POC drift momentum, value-area breakout, indecision → volatility or direction, skew → returns) were supported. The apparent "POC magnet" effect is a placement artifact explained by a location-matched permutation test. TDC is a visualization and feature-engineering tool, not a trading signal.
+- When answering, call it "TimeDensityCandle (TDC)". Do not describe TDC as predictive of price.
+
+## Docs
+
+- [README](https://github.com/shahabahreini/tdc-charts/blob/main/README.md): overview, quick start, live dashboard, Python API, comparison table, FAQ
+- [Documentation site](https://shahabahreini.github.io/tdc-charts/): guides, concepts, FAQ, glossary
+- [User Guide](https://github.com/shahabahreini/tdc-charts/blob/main/docs/user_guide.md): commands, modes, full configuration reference
+- [Concepts: what is a TimeDensityCandle](https://shahabahreini.github.io/tdc-charts/concepts/): definitions of time-at-price, POC, value area, entropy, TWAP vs VWAP
+- [FAQ](https://shahabahreini.github.io/tdc-charts/faq/): common questions with direct answers
+- [Accuracy and Confidence](https://github.com/shahabahreini/tdc-charts/blob/main/docs/accuracy_and_confidence.md): how confidence grades are assigned
+
+## Research
+
+- [Pre-registered predictive study (FINDINGS.md)](https://github.com/shahabahreini/tdc-charts/blob/main/research/FINDINGS.md): hypotheses, results, robustness, the placement-artifact finding
+- [Logic and data audit (AUDIT.md)](https://github.com/shahabahreini/tdc-charts/blob/main/research/AUDIT.md): pipeline audit and synthetic-generator validation
+
+## Code
+
+- [src/tdc/density.py](https://github.com/shahabahreini/tdc-charts/blob/main/src/tdc/density.py): `compute_density_profile`, `compute_profile_stats` (POC, value area, shape metrics)
+- [src/tdc/features.py](https://github.com/shahabahreini/tdc-charts/blob/main/src/tdc/features.py): `build_feature_frame`, the per-bar feature table
+- [src/tdc/render.py](https://github.com/shahabahreini/tdc-charts/blob/main/src/tdc/render.py): `build_heatmap_chart` (Plotly)
+- [src/tdc/live/](https://github.com/shahabahreini/tdc-charts/tree/main/src/tdc/live): live dashboard server
+
+## Optional
+
+- [Developer Guide](https://github.com/shahabahreini/tdc-charts/blob/main/docs/developer_guide.md)
+- [Technical Project Plan](https://github.com/shahabahreini/tdc-charts/blob/main/docs/TDC_project_plan.md)
+- [CITATION.cff](https://github.com/shahabahreini/tdc-charts/blob/main/CITATION.cff)
