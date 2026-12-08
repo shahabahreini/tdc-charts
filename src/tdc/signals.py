@@ -126,7 +126,9 @@ def classify(bars: pd.DataFrame, params: SignalParams | None = None) -> pd.DataF
         out["signal"] = pd.Series(dtype=object)
         return out
     slope = out["slope_bps"].fillna(0.0)
-    out["regime"] = np.select([slope >= p.flat_slope, slope <= -p.flat_slope], ["up", "down"], "flat")
+    out["regime"] = np.select(
+        [slope >= p.flat_slope, slope <= -p.flat_slope], ["up", "down"], "flat"
+    )
     strong = out["cross_up"] & (slope >= p.slope_min) & (out["sharp"] >= p.sharp_min)
     out["signal"] = np.select(
         [

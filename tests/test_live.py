@@ -320,3 +320,26 @@ def test_parse_request_params_theme_and_deadband() -> None:
     assert (p["theme"], p["slope_deadband"]) == ("dark", 0.1)
     assert server.parse_request_params({"deadband": ["99"]})["slope_deadband"] == 5.0
     assert server.parse_request_params({"deadband": ["x"]})["slope_deadband"] == 0.1
+
+
+def test_session_archive_round_trip(tmp_path, monkeypatch):
+    from zoneinfo import ZoneInfo
+
+    from tdc.live import data
+
+    monkeypatch.setenv("TDC_CACHE_DIR", str(tmp_path))
+    monkeypatch.setattr(data, "_ARCHIVED", {})
+    tz = ZoneInfo("America/New_York")
+    multi = _multi_day()
+    out = data._archive_sessions("ARCH.X", multi, tz)
+    files = sorted(p.name for p in data.archive_dir("ARCH.X").glob("*.csv.gz"))
+    assert files == ["2026-06-01.csv.gz", "2026-06-03.csv.gz", "2026-06-05.csv.gz"]
+    assert len(out) == len(multi)
+
+    # Yahoo has since dropped the two oldest days: they come back from disk.
+    recent = multi[multi["session_date"] == multi["session_date"].max()]
+    merged = data._archive_sessions("ARCH.X", recent, tz)
+    assert sorted(merged["session_date"].unique()) == sorted(multi["session_date"].unique())
+    assert len(merged) == len(multi)
+    assert merged["timestamp"].is_monotonic_increasing
+    np.testing.assert_allclose(merged["price"].to_numpy(), multi["price"].to_numpy())

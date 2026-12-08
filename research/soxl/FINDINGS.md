@@ -88,3 +88,36 @@ About 22 test sessions give roughly 60–120 up-crosses at 15 minutes. Only larg
 
 Slope × sharpness heatmap on all data, time of day, first cross of the day, 5m and 30m bars,
 15m and 60m horizons, slope-sign flips as exits.
+
+## 2. Results (2026-12-08)
+
+Frozen thresholds from discovery: `slope_min` = 0.5 bps/min, `sharp_min` = 0.5 ATR
+(30 discovery up-crosses in that cell, +22 bps abnormal).
+
+Primary test set: SOXL.NE, 22 sessions of 1m bars, 15m bars, 30m horizon.
+
+| ID | Estimate | 95% CI | p | BH q | Null 95% range | Verdict |
+|---|---|---|---|---|---|---|
+| S1 strong − weak up-cross | +14 bps | −164 to +187 | 0.89 | 0.89 | block −148 to +162 | not supported |
+| S2 return-to-TWAP after 2 ATR stretch, minus sign-flip null | −1.5 pp (0 of 11 returned) | degenerate | – | – | flip −1.5 to +12.5 | not supported |
+| S3 flat − sloped reversal rate | +5 pp | −21 to +35 | 0.75 | 0.89 | block −16 to +49 | not supported |
+| S4 abnormal return after down-cross | +47 bps | −29 to +112 | 0.19 | 0.37 | block −76 to +71 | not supported (wrong sign) |
+
+- No hypothesis meets the decision rule; no rule is tradable. Buying the 10 strong
+  up-crosses returned −17 bps gross (−187 to +149), −29 bps after a 12 bps cost.
+- US SOXL (21 sessions): S1 +9 bps (−157 to +205); S3 +47 pp (q = 0.002) but inside both
+  null ranges (flip −19 to +56, block −16 to +49), i.e. a property of the running mean.
+- S2 note: the bootstrap p reported by `study.py` for S2 is meaningless (the observed rate
+  is exactly 0 in every resample); the row above is read directly from the counts.
+- Exploratory: the POC returns to the TWAP within 4 bars about 68% of the time when it is
+  within 0.25 ATR, the same as a random walk (68%). Beyond 1.5 ATR it returns *less* often
+  than either null (5m bars: 1% vs 5% flip / 14% block at 1.5–2 ATR; 0% of 326 bars beyond
+  2 ATR). Distance from the TWAP persisted on these days; it did not mean-revert.
+- Exploratory: the 0.5 bps/min slope requirement is met on ~90% of days before noon and
+  ~40% by mid-afternoon, because slope = (price − TWAP) / minutes elapsed.
+- Power: with 10 strong events the CI half-width is about 170 bps. The planned 6-month
+  sample was not obtainable; these results cannot rule out an edge smaller than ~100 bps
+  per trade.
+
+Report: `uv run --group research python research/soxl/report.py` builds
+`research/soxl/report.html`.

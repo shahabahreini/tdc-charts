@@ -39,8 +39,10 @@ def _save(df: pd.DataFrame, name: str) -> None:
     path = DATA_DIR / f"{name}.csv.gz"
     df[COLUMNS].to_csv(path, index=False)
     days = df["timestamp"].dt.date.nunique()
-    print(f"{name}: {len(df)} rows, {days} sessions, "
-          f"{df['timestamp'].min()} -> {df['timestamp'].max()} -> {path}")
+    print(
+        f"{name}: {len(df)} rows, {days} sessions, "
+        f"{df['timestamp'].min()} -> {df['timestamp'].max()} -> {path}"
+    )
 
 
 def collect_1m(symbol: str, tag: str) -> tuple[str, str, str]:
