@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SOXL.NE POC/TWAP signal study</title>
+<meta name="claude:search" content="Study report testing whether bar-POC crosses of the session TWAP predict intraday moves in the SOXL.NE leveraged semiconductor ETF. A scrolling page with a verdict table, interactive Plotly charts of event paths, a slope-by-sharpness heatmap, mean-reversion curves against random-walk baselines, and example trading days. Also a backtest summary or trading signal evaluation.">
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<style>
+:root{color-scheme:light;--surface:#ffffff;--page:#f6f6f4;--text:#191919;--text2:#666666;--line:#e3e3e0;--s1:#257de0;--s2:#f47230;--s3:#00b894;--muted:#8a8a8a}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--surface:#191919;--page:#111111;--text:#efefef;--text2:#9c9c9c;--line:#333333;--s1:#338ced;--s2:#e76624;--s3:#00a888;--muted:#7d7d7d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--text);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:980px;margin:0 auto;padding:32px 20px 64px}
+h1{font-size:28px;line-height:1.2;margin:0 0 8px}
+h2{font-size:20px;margin:44px 0 8px}
+p{margin:8px 0 12px;max-width:72ch}
+.lede{font-size:18px}
+.sub{color:var(--text2);font-size:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px;margin:14px 0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid2>.card{min-width:0;margin:0}
+@media (max-width:760px){.grid2{grid-template-columns:1fr}}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--text2);font-weight:600;font-size:13px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ci{color:var(--text2)}
+.pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:1px 10px;font-size:13px;white-space:nowrap}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0}
+@media (max-width:760px){.tiles{grid-template-columns:1fr 1fr}}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.tile b{display:block;font-size:26px;line-height:1.15;font-variant-numeric:tabular-nums}
+.tile span{color:var(--text2);font-size:13px}
+code{font-size:.92em}
+</style>
+</head>
+<body>
+<main>
+<h1>SOXL.NE: do bar-POC crosses of the session TWAP predict the next move?</h1>
+<p class="lede">Not on this evidence. None of the four chart-reading rules passed the test that was written down before the results were computed, and the two that looked real are reproduced by shuffled and random-walk copies of the same days.</p>
+<p class="sub">Pre-registered in <code>research/soxl/FINDINGS.md</code> on 2026-12-08. Data: Yahoo Finance. Test window: {{N_NE}} SOXL.NE sessions of 1-minute bars (9 Nov – 8 Dec 2026); thresholds chosen on {{N_DISC}} earlier sessions of 5-minute bars. Six months of 1-minute data could not be obtained (see the last section).</p>
+
+<div class="tiles">
+<div class="tile"><b>0 of 4</b><span>claims supported</span></div>
+<div class="tile"><b>{{N_NE}}</b><span>test sessions (not 6 months)</span></div>
+<div class="tile"><b>{{N_STRONG}} of {{N_UP}}</b><span>up-crosses that qualify as "strong"</span></div>
+<div class="tile"><b>12 bps</b><span>cost of one round trip (one tick)</span></div>
+</div>
+
+<h2>Verdict on each claim</h2>
+<div class="card scroll"><table>
+<thead><tr><th></th><th>Claim</th><th>What the data shows (15-minute bars, 30-minute hold)</th><th>Verdict</th></tr></thead>
+<tbody><!--VERDICT--></tbody></table></div>
+<p>"Strong" means the rule frozen from the earlier data: TWAP slope at least {{SLOPE}} bps/min over the crossing bar and a POC jump of at least {{SHARP}} of the session's average bar range.</p>
+
+<h2>Measured effects against chance</h2>
+<p>Each dot is the measured effect with its 95% interval. The grey bar is the range the same statistic takes on 300 simulated copies of the test days in which the order of price moves carries no information. A claim needs its interval clear of zero and its dot outside the grey bar. None manage both.</p>
+<div class="card"><div id="forest_ret"></div></div>
+<div class="card"><div id="forest_prob"></div></div>
+
+<h2>What happens after a cross</h2>
+<p>Average price path for the hour after entry, entering at the first minute after the bar closes. The shaded band is the 95% range for the strong-cross line. It spans roughly ±150 bps with only {{N_STRONG}} events, so the line cannot be told apart from the baseline.</p>
+<div class="card"><div id="event_ne"></div></div>
+<div class="card"><div id="event_us"></div></div>
+<div class="card"><div id="trades"></div></div>
+
+<div class="card scroll"><table>
+<thead><tr><th>Symbol</th><th>Rule</th><th class="n">Trades</th><th class="n">Winners</th><th class="n">Mean return, bps (95%)</th><th class="n">After costs, bps (95%)</th></tr></thead>
+<tbody><!--RULES--></tbody></table></div>
+<p class="sub">Costs: 12 bps per round trip on SOXL.NE, 3 bps on US SOXL. Every interval includes zero.</p>
+
+<h2>Your slope-and-sharpness rule, cell by cell</h2>
+<p>Exploratory, using all 60 sessions of 5-minute data for both symbols. If the rule held, the top-right cells (sharp jump, sloped TWAP) would be clearly blue and the bottom-left orange. The pattern is not consistent, and no cell has enough events to trust.</p>
+<div class="card"><div id="heat"></div></div>
+
+<h2>"The POC comes back to the TWAP" is what a running average does</h2>
+<p>The session TWAP is the average of every price so far, so it is pulled toward wherever price sits. When the POC is close to the TWAP it "returns" about two times in three, and a pure random walk does the same. Further out the real line falls <em>below</em> the simulated ones: a POC 1.5 or more average bar ranges from the TWAP almost never came back within four bars. Far from the TWAP, the tendency on these days was to stay away, not to revert.</p>
+<div class="grid2">
+<div class="card"><div id="rev15"></div></div>
+<div class="card"><div id="rev5"></div></div>
+</div>
+
+<h2>The slope threshold is mostly a clock</h2>
+<p>The TWAP slope equals (price − TWAP) divided by minutes elapsed, so it shrinks through the day whatever the market does. The frozen slope requirement is met on about nine days in ten before noon and on about four in ten by mid-afternoon. A cross that "has slope" is to a large extent just an early cross.</p>
+<div class="card"><div id="decay"></div></div>
+
+<h2>Two example days with the signals marked</h2>
+<p>Markers sit at the bar close, the first moment the bar POC is known. On the chart the POC is drawn at the bar's centre, which makes a cross look earlier than it could have been acted on.</p>
+<div class="card"><div id="day_flat"></div></div>
+<div class="card"><div id="day_trend"></div></div>
+
+<h2>What this does and does not tell you</h2>
+<p><b>Sample size.</b> Six months of 1-minute data was not available: Yahoo keeps about 29 days, and Alpha Vantage refuses intraday requests on a free key. With {{N_NE}} test sessions and 30-minute returns that swing by hundreds of bps, only an edge of roughly 100 bps per trade or more could have been detected. A smaller real edge would look exactly like this report.</p>
+<p><b>What is established.</b> The mean-reversion and whipsaw observations are properties of a running average, not of SOXL.NE. They are true to look at and carry no information about direction.</p>
+<p><b>US SOXL is not a second sample.</b> It is a different fund on the same theme and the same dates, so agreement between the two adds little.</p>
+<p class="sub">Not financial advice.</p>
+</main>
+<script>
+const FIGS = /*FIGS*/;
+function tokens(){const s=getComputedStyle(document.documentElement);const g=n=>s.getPropertyValue(n).trim();
+  return {"@s1":g("--s1"),"@s2":g("--s2"),"@s3":g("--s3"),"@muted":g("--muted"),"@surface":g("--surface"),"@text":g("--text"),
+    text:g("--text"),text2:g("--text2"),line:g("--line"),surface:g("--surface")};}
+function resolve(o,t){if(typeof o==="string"){if(o==="@diverging")return [[0,t["@s2"]],[0.5,t.line],[1,t["@s1"]]];return o in t?t[o]:o;}
+  if(Array.isArray(o))return o.map(x=>resolve(x,t));
+  if(o&&typeof o==="object"){const r={};for(const k in o)r[k]=resolve(o[k],t);return r;}return o;}
+function draw(){const t=tokens();
+  for(const id in FIGS){const f=resolve(FIGS[id],t);const ax={gridcolor:t.line,zerolinecolor:t.text2,linecolor:t.line,tickfont:{color:t.text2},automargin:true};
+    const L=Object.assign({paper_bgcolor:"rgba(0,0,0,0)",plot_bgcolor:"rgba(0,0,0,0)",font:{color:t.text,family:"system-ui,sans-serif",size:13},
+      margin:{l:60,r:16,t:48,b:48},legend:{orientation:"h",y:-0.3,yanchor:"top",font:{color:t.text2}},hoverlabel:{bgcolor:t.surface,font:{color:t.text}}},f.layout);
+    L.title=Object.assign({x:0,xanchor:"left",font:{size:15}},L.title);
+    L.xaxis=Object.assign({},ax,f.layout.xaxis,{title:Object.assign({font:{color:t.text2}},(f.layout.xaxis||{}).title)});
+    L.yaxis=Object.assign({},ax,f.layout.yaxis,{title:Object.assign({font:{color:t.text2}},(f.layout.yaxis||{}).title)});
+    L.margin=Object.assign({l:60,r:16,t:48,b:60},f.layout.margin);
+    Plotly.react(id,f.data,L,{displayModeBar:false,responsive:true});}}
+draw();
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+</script>
+</body>
+</html>

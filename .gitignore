@@ -154,3 +154,7 @@ Thumbs.db
 
 # uv cache
 .uv-cache/
+
+# SOXL study raw data
+research/soxl/data/
+research/soxl/out/

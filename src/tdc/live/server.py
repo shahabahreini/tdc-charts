@@ -37,6 +37,8 @@ from tdc.live.figure import (
 from tdc.logger import configure_logger, logger
 
 DEFAULT_PORT = 8789
+DEFAULT_VIEW = "full"
+DEFAULT_TF = "5min"
 REFRESH_CHOICES = (0, 5, 15, 30, 60)
 
 _STATIC_CACHE: dict[str, bytes] = {}
@@ -57,8 +59,8 @@ def parse_request_params(qs: dict[str, list[str]]) -> dict[str, Any]:
     def first(key: str, default: str) -> str:
         return qs.get(key, [default])[0]
 
-    view = first("view", "clean")
-    tf = first("tf", "15min")
+    view = first("view", DEFAULT_VIEW)
+    tf = first("tf", DEFAULT_TF)
     try:
         nbins = max(5, min(80, int(first("nbins", "20"))))
     except ValueError:
@@ -74,8 +76,8 @@ def parse_request_params(qs: dict[str, list[str]]) -> dict[str, Any]:
     return {
         "symbol": normalize_symbol(first("symbol", DEFAULT_SYMBOL)),
         "day": parse_day(first("day", "")),
-        "view_mode": view if view in VIEW_MODES else "clean",
-        "parent_freq": tf if tf in TIMEFRAMES else "15min",
+        "view_mode": view if view in VIEW_MODES else DEFAULT_VIEW,
+        "parent_freq": tf if tf in TIMEFRAMES else DEFAULT_TF,
         "nbins": nbins,
         "enable_volume_weighting": first("vw", "0") == "1",
         "full_heatmap": first("full", "0") == "1",
@@ -166,7 +168,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="tdc-live",
         description="Live Time-Weighted Price & TimeDensityCandle dashboard for any Yahoo symbol.",
-        epilog="Examples: tdc-live NVDA | tdc-live SOXL.NE --tf 5min --view lines"
+        epilog="Examples: tdc-live NVDA | tdc-live SOXL.NE --tf 15min --view lines"
         " | tdc-live AAPL --day 2026-11-28",
     )
     parser.add_argument(
@@ -181,9 +183,9 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="YYYY-MM-DD",
         help="Open a past session (Yahoo keeps ~30 days of 1m bars); default: live",
     )
-    parser.add_argument("--tf", choices=list(TIMEFRAMES), default="15min", help="TDC bar size")
+    parser.add_argument("--tf", choices=list(TIMEFRAMES), default=DEFAULT_TF, help="TDC bar size")
     parser.add_argument("--bins", type=int, default=20, help="Density bins per bar (5-80)")
-    parser.add_argument("--view", choices=list(VIEW_MODES), default="clean", help="View preset")
+    parser.add_argument("--view", choices=list(VIEW_MODES), default=DEFAULT_VIEW, help="View preset")
     parser.add_argument("--vw", action="store_true", help="Volume-weight the profile (VWAP)")
     parser.add_argument(
         "--theme",

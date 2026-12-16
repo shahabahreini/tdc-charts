@@ -8,11 +8,13 @@ from __future__ import annotations
 
 import datetime as dt
 import logging
+import os
 import re
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -122,6 +124,59 @@ def _fetch_history(ticker: yf.Ticker, symbol: str) -> pd.DataFrame:
     return history
 
 
+_ARCHIVE_COLUMNS = ["timestamp", "open", "high", "low", "close", "volume"]
+_ARCHIVED: dict[str, pd.DataFrame] = {}
+
+
+def archive_dir(symbol: str) -> Path:
+    """Where completed 1m sessions are kept on disk (override with ``TDC_CACHE_DIR``)."""
+    root = os.environ.get("TDC_CACHE_DIR") or Path.home() / ".cache" / "tdc"
+    return Path(root) / "intraday" / symbol
+
+
+def _archive_sessions(symbol: str, intrabar: pd.DataFrame, tz: ZoneInfo) -> pd.DataFrame:
+    """Save completed sessions to disk and return ``intrabar`` plus older archived ones.
+
+    Yahoo drops 1m bars after ~30 days; the archive lets history accumulate from the first
+    time a symbol is opened. Failures are logged and never break the dashboard.
+    """
+    try:
+        folder = archive_dir(symbol)
+        folder.mkdir(parents=True, exist_ok=True)
+        today = dt.datetime.now(tz).date()
+        cols = [c for c in _ARCHIVE_COLUMNS if c in intrabar.columns]
+        for day, group in intrabar.groupby("session_date"):
+            path = folder / f"{day}.csv.gz"
+            if day < today and not path.exists():
+                group[cols].to_csv(path, index=False)
+
+        have = set(intrabar["session_date"].unique())
+        with _CACHE_LOCK:
+            old = _ARCHIVED.get(symbol)
+        wanted = sorted(
+            f for f in folder.glob("*.csv.gz") if dt.date.fromisoformat(f.name[:10]) not in have
+        )
+        if old is None or len(wanted) != old["session_date"].nunique():
+            parts = []
+            for f in wanted:
+                part = pd.read_csv(f)
+                part["timestamp"] = pd.to_datetime(part["timestamp"], utc=True).dt.tz_convert(tz)
+                parts.append(part)
+            old = pd.concat(parts, ignore_index=True) if parts else pd.DataFrame()
+            if not old.empty:
+                old["price"] = (old["high"] + old["low"] + old["close"]) / 3
+                old["session_date"] = old["timestamp"].dt.date
+            else:
+                old = pd.DataFrame({"session_date": []})
+            with _CACHE_LOCK:
+                _ARCHIVED[symbol] = old
+        if len(old):
+            intrabar = pd.concat([old, intrabar], ignore_index=True).sort_values("timestamp")
+    except Exception as exc:  # disk problems must not take the chart down
+        logger.debug(f"Session archive for {symbol} unavailable: {exc}")
+    return intrabar
+
+
 def _load_frames(symbol: str, force_refresh: bool) -> _Frames:
     now = time.monotonic()
     with _CACHE_LOCK:
@@ -164,6 +219,7 @@ def _load_frames(symbol: str, force_refresh: bool) -> _Frames:
     intrabar = intrabar[(hm >= open_hm) & (hm < close_hm)]
     if intrabar.empty:
         raise DataFetchError(f"No regular-session 1m bars for '{symbol}'.")
+    intrabar = _archive_sessions(symbol, intrabar, tz)
 
     frames = _Frames(intrabar, meta, tz, open_hm, close_hm, start_epoch, end_epoch)
     with _CACHE_LOCK:
@@ -181,8 +237,8 @@ def select_session(
     earlier = [d for d in dates if d <= day]
     if not earlier:
         raise DataFetchError(
-            f"No 1-minute data for {day}: Yahoo only keeps about {HISTORY_DAYS} days "
-            f"(earliest available: {dates[0]})."
+            f"No 1-minute data for {day}: Yahoo only keeps about {HISTORY_DAYS} days and "
+            f"the local archive starts at {dates[0]}."
         )
     return earlier[-1], dates
 

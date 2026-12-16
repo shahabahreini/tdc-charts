@@ -313,6 +313,11 @@
     }
     .chart-shell:fullscreen { border-radius: 0; background: var(--surface); }
     #chart { position: absolute; inset: 6px 6px 4px; }
+    .cursor-line, .cursor-tag { position: absolute; pointer-events: none; display: none; z-index: 5; }
+    .cursor-line { left: 0; width: 0; height: 0; border-top: 1px dashed var(--accent); opacity: .85; }
+    .cursor-tag { right: auto; padding: 1px 6px; border-radius: var(--radius-sm); background: var(--accent);
+                  color: var(--bg); font: 600 11px/16px var(--mono); transform: translate(-100%, -50%);
+                  white-space: nowrap; }
     .empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--text-2);
              pointer-events: none; text-align: center; padding: 20px; }
     .empty[hidden] { display: none; }
@@ -524,6 +529,9 @@
           <p class="hint">Slopes inside the flat band are drawn grey instead of blue or orange.</p>
         </div>
       </details>
+      <button id="cursorBtn" class="btn icon" type="button" title="Cursor price line (C)" aria-label="Cursor price line" aria-pressed="true">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1.5 8h13"/><circle cx="8" cy="8" r="2.2"/></svg>
+      </button>
       <button id="themeBtn" class="btn icon" type="button" title="Switch light / dark theme (T)" aria-label="Switch theme">
         <svg class="moon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M13.5 9.6A5.6 5.6 0 0 1 6.4 2.5a5.6 5.6 0 1 0 7.1 7.1Z"/></svg>
       </button>
@@ -595,6 +603,8 @@
   <div class="workspace">
     <main class="chart-shell" id="chartShell">
       <div id="chart"></div>
+      <div id="cursorLine" class="cursor-line"></div>
+      <div id="cursorTag" class="cursor-tag"></div>
       <div id="empty" class="empty">Loading chart…</div>
     </main>
 
@@ -642,7 +652,8 @@
       <tr><td><kbd>Space</kbd></td><td>Pause or resume auto-refresh</td></tr>
       <tr><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></td><td>Clean, Lines or Full view</td></tr>
       <tr><td><kbd>[</kbd> <kbd>]</kbd></td><td>Smaller or larger TDC bar</td></tr>
-      <tr><td><kbd>T</kbd></td><td>Switch light or dark theme</td></tr>
+      <tr><td><kbd>C</kbd></td><td>Show or hide the cursor price line</td></tr>
+<tr><td><kbd>T</kbd></td><td>Switch light or dark theme</td></tr>
       <tr><td><kbd>G</kbd></td><td>Open or close the reference</td></tr>
       <tr><td><kbd>F</kbd></td><td>Fullscreen chart</td></tr>
       <tr><td><kbd>Esc</kbd></td><td>Close dialogs and the reference</td></tr>
@@ -656,8 +667,8 @@
     "use strict";
     const $ = (id) => document.getElementById(id);
     const root = document.documentElement;
-    const DEFAULTS = { symbol: "SOXL.NE", view: "clean", tf: "15min", nbins: "20",
-                       vw: "0", full: "0", refresh: "15", day: "", deadband: "0.1", theme: "" };
+    const DEFAULTS = { symbol: "SOXL.NE", view: "full", tf: "5min", nbins: "20",
+                       vw: "0", full: "0", cursor: "1", refresh: "15", day: "", deadband: "0.1", theme: "" };
     const KEYS = Object.keys(DEFAULTS);
     const STORE = "tdc-live:v1";
     const RECENT = "tdc-live:recent";
@@ -824,6 +835,8 @@
       for (const k of ["nbins", "vw", "full", "refresh", "deadband"]) $(k).value = state[k];
       if (!$("deadband").value) $("deadband").value = DEFAULTS.deadband;
       if ([...$("day").options].some((o) => o.value === state.day)) $("day").value = state.day;
+      $("cursorBtn").setAttribute("aria-pressed", String(state.cursor === "1"));
+      if (state.cursor !== "1") hideCursor();
       syncThemeIcon();
     }
     function syncThemeIcon() {
@@ -1191,6 +1204,30 @@
       if (document.fullscreenElement) document.exitFullscreen();
       else $("chartShell").requestFullscreen?.();
     }
+
+    // ---------- cursor price line (follows the pointer over the price panel) ----------
+    function hideCursor() { $("cursorLine").style.display = "none"; $("cursorTag").style.display = "none"; }
+    function moveCursor(e) {
+      if (state.cursor !== "1" || !chartReady) return hideCursor();
+      const gd = $("chart"), fl = gd._fullLayout, ya = fl && fl.yaxis;
+      if (!ya || !ya.range) return hideCursor();
+      const box = gd.getBoundingClientRect(), shell = $("chartShell").getBoundingClientRect();
+      const px = e.clientX - box.left, py = e.clientY - box.top;
+      const left = fl._size.l, right = fl._size.l + fl._size.w;
+      const yIn = py - ya._offset;
+      if (px < left || px > right || yIn < 0 || yIn > ya._length) return hideCursor();
+      const price = ya.range[1] - (yIn / ya._length) * (ya.range[1] - ya.range[0]);
+      const top = box.top - shell.top + py, x0 = box.left - shell.left + left;
+      const line = $("cursorLine"), tag = $("cursorTag");
+      line.style.display = tag.style.display = "block";
+      line.style.top = top + "px"; line.style.left = x0 + "px"; line.style.width = (right - left) + "px";
+      tag.style.top = top + "px"; tag.style.left = x0 + "px";
+      tag.textContent = money(price, dpOf(lastGood));
+    }
+    $("chart").addEventListener("mousemove", moveCursor);
+    $("chart").addEventListener("mouseleave", hideCursor);
+    function toggleCursor() { update("cursor", state.cursor === "1" ? "0" : "1", { reload: false }); }
+    $("cursorBtn").addEventListener("click", toggleCursor);
     let resizeRaf = 0;
     new ResizeObserver(() => {
       cancelAnimationFrame(resizeRaf);
@@ -1223,6 +1260,7 @@
         if (i >= 0 && i < TFS.length) update("tf", TFS[i]);
       }
       else if (k === "f" || k === "F") toggleFullscreen();
+      else if (k === "c" || k === "C") toggleCursor();
       else if (k === "t" || k === "T") toggleTheme();
       else if (k === "g" || k === "G") toggleDrawer();
       else if (k === "ArrowLeft" || k === "ArrowRight") { e.preventDefault(); stepDay(k === "ArrowLeft" ? -1 : 1); }
