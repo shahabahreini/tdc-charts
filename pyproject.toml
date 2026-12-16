@@ -1,6 +1,6 @@
 [project]
 name = "tdc-charts"
-version = "0.1.0"
+version = "0.2.0"
 description = "TimeDensityCandle (TDC): candlestick charts with a time-at-price heatmap inside every bar — intrabar volume profile, POC, value area, a live dashboard and ML-ready microstructure features."
 readme = "README.md"
 requires-python = ">=3.10"
