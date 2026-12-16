@@ -112,8 +112,9 @@ def test_parse_request_params_clamps_and_defaults() -> None:
         {"symbol": ["aapl"], "view": ["bogus"], "tf": ["7min"], "nbins": ["999"], "vw": ["1"]}
     )
     assert p["symbol"] == "AAPL"
-    assert p["view_mode"] == "clean"
-    assert p["parent_freq"] == "15min"
+    assert p["view_mode"] == "full"
+    assert p["parent_freq"] == "5min"
+    assert p["full_heatmap"] is False
     assert p["nbins"] == 80
     assert p["enable_volume_weighting"] is True
 
